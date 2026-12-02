@@ -6,6 +6,7 @@ import {
   Navigate,
 } from "react-router";
 
+// Public Pages
 import Home from "./pages/Home";
 import Products from "./pages/Products";
 import ProductDetail from "./pages/ProductDetail";
@@ -15,6 +16,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Settings from "./pages/Settings";
 
+// Admin Pages
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminProducts from "./pages/AdminProducts";
 import AdminOrders from "./pages/AdminOrders";
@@ -24,40 +26,76 @@ import AdminCoupons from "./pages/AdminCoupons";
 import AdminReviews from "./pages/AdminReviews";
 import AdminStoreSettings from "./pages/AdminStoreSettings";
 
+// Store
 import useShopStore from "./store/useShopStore";
 
+
+// Protect Admin Routes
 function AdminRoute({ children }) {
   const user = useShopStore((state) => state.user);
 
-  if (!user || user.role !== "admin") {
+  if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (user.role !== "admin") {
+    return <Navigate to="/" replace />;
   }
 
   return children;
 }
 
+
+// Main App
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Home />} />
 
-        <Route path="/products" element={<Products />} />
+        {/* Public Routes */}
+
+        <Route
+          path="/"
+          element={<Home />}
+        />
+
+        <Route
+          path="/products"
+          element={<Products />}
+        />
 
         <Route
           path="/products/:id"
           element={<ProductDetail />}
         />
 
-        <Route path="/cart" element={<Cart />} />
+        <Route
+          path="/cart"
+          element={<Cart />}
+        />
 
-        <Route path="/wishlist" element={<Wishlist />} />
+        <Route
+          path="/wishlist"
+          element={<Wishlist />}
+        />
 
-        <Route path="/login" element={<Login />} />
+        <Route
+          path="/login"
+          element={<Login />}
+        />
 
-        <Route path="/register" element={<Register />} />
+        <Route
+          path="/register"
+          element={<Register />}
+        />
 
-        <Route path="/settings" element={<Settings />} />
+        <Route
+          path="/settings"
+          element={<Settings />}
+        />
+
+
+        {/* Admin Dashboard */}
 
         <Route
           path="/admin"
@@ -68,6 +106,9 @@ function App() {
           }
         />
 
+
+        {/* Admin Products */}
+
         <Route
           path="/admin/products"
           element={
@@ -76,6 +117,9 @@ function App() {
             </AdminRoute>
           }
         />
+
+
+        {/* Admin Orders */}
 
         <Route
           path="/admin/orders"
@@ -86,6 +130,9 @@ function App() {
           }
         />
 
+
+        {/* Admin Users */}
+
         <Route
           path="/admin/users"
           element={
@@ -94,6 +141,9 @@ function App() {
             </AdminRoute>
           }
         />
+
+
+        {/* Admin Categories */}
 
         <Route
           path="/admin/categories"
@@ -104,6 +154,9 @@ function App() {
           }
         />
 
+
+        {/* Admin Coupons */}
+
         <Route
           path="/admin/coupons"
           element={
@@ -112,6 +165,9 @@ function App() {
             </AdminRoute>
           }
         />
+
+
+        {/* Admin Reviews */}
 
         <Route
           path="/admin/reviews"
@@ -122,6 +178,9 @@ function App() {
           }
         />
 
+
+        {/* Admin Store Settings */}
+
         <Route
           path="/admin/settings"
           element={
@@ -131,10 +190,14 @@ function App() {
           }
         />
 
+
+        {/* Redirect Unknown Routes */}
+
         <Route
           path="*"
           element={<Navigate to="/" replace />}
         />
+
       </Routes>
     </BrowserRouter>
   );

@@ -1,6 +1,5 @@
 
-from django.contrib.auth import get_user_model, authenticate
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -8,10 +7,7 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
-    name = serializers.CharField(
-        source="first_name",
-        read_only=True,
-    )
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -23,95 +19,78 @@ class UserSerializer(serializers.ModelSerializer):
             "is_staff",
         ]
 
+    def get_name(self, obj):
+        return obj.get_full_name() or obj.username
 
-class RegisterSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=150)
-    email = serializers.EmailField()
+
+class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
         write_only=True,
         min_length=8,
     )
 
-    def validate_email(self, value):
-        value = value.strip().lower()
+    name = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
 
-        if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError(
-                "این ایمیل قبلاً ثبت شده است."
-            )
-
-        return value
-
-    def validate_password(self, value):
-        validate_password(value)
-        return value
+    class Meta:
+        model = User
+        fields = [
+            "username",
+            "email",
+            "name",
+            "password",
+        ]
 
     def create(self, validated_data):
-        name = validated_data["name"].strip()
-        email = validated_data["email"]
-        password = validated_data["password"]
-
-        username_base = email.split("@")[0]
-        username_base = "".join(
-            char for char in username_base
-            if char.isalnum() or char in "._-"
-        )
-
-        if not username_base:
-            username_base = "user"
-
-        username = username_base
-        counter = 1
-
-        while User.objects.filter(username=username).exists():
-            username = f"{username_base}{counter}"
-            counter += 1
+        name = validated_data.pop("name", "")
+        password = validated_data.pop("password")
 
         user = User.objects.create_user(
-            username=username,
-            email=email,
             password=password,
-            first_name=name,
+            **validated_data,
         )
 
-        return user
+        if name:
+            parts = name.strip().split(" ", 1)
+            user.first_name = parts[0]
+            if len(parts) > 1:
+                user.last_name = parts[1]
+            user.save()
 
-    def to_representation(self, instance):
-        return UserSerializer(instance).data
+        return user
 
 
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    password = serializers.CharField(
-        write_only=True,
-    )
+    password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
         email = attrs["email"].strip().lower()
         password = attrs["password"]
 
-        user = User.objects.filter(
-            email__iexact=email
-        ).first()
+        user = User.objects.filter(email__iexact=email).first()
 
-        if user is None:
+        if not user:
             raise serializers.ValidationError(
-                "ایمیل یا رمز عبور اشتباه است."
+                {"detail": "ایمیل یا رمز عبور اشتباه است."}
             )
 
         authenticated_user = authenticate(
-            username=user.username,
+            username=user.get_username(),
             password=password,
         )
 
-        if authenticated_user is None:
+        if not authenticated_user:
             raise serializers.ValidationError(
-                "ایمیل یا رمز عبور اشتباه است."
+                {"detail": "ایمیل یا رمز عبور اشتباه است."}
             )
 
         if not authenticated_user.is_active:
             raise serializers.ValidationError(
-                "حساب کاربری غیرفعال است."
+                {"detail": "این حساب غیرفعال است."}
             )
 
         refresh = RefreshToken.for_user(authenticated_user)

@@ -1,18 +1,17 @@
 
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { UserPlus, User, Mail, Lock } from "lucide-react";
+
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
-import useShopStore from "../store/useShopStore";
+import api from "../services/api";
 
 function Register() {
   const { t, i18n } = useTranslation();
   const isEnglish = i18n.language === "en";
-
-  const registerUser = useShopStore((state) => state.registerUser);
-  const users = useShopStore((state) => state.users);
+  const navigate = useNavigate();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,8 +19,9 @@ function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     setMessage("");
@@ -31,7 +31,11 @@ function Register() {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!trimmedName) {
-      setMessage(isEnglish ? "Please enter your name." : "لطفاً نام خود را وارد کنید.");
+      setMessage(
+        isEnglish
+          ? "Please enter your name."
+          : "لطفاً نام خود را وارد کنید."
+      );
       return;
     }
 
@@ -45,32 +49,37 @@ function Register() {
       return;
     }
 
-    const existingUser = users.some(
-      (user) => user.email?.trim().toLowerCase() === normalizedEmail
-    );
+    try {
+      setIsLoading(true);
 
-    if (existingUser) {
+      await api.post("/accounts/register/", {
+        name: trimmedName,
+        email: normalizedEmail,
+        password,
+      });
+
+      setIsSuccess(true);
       setMessage(
         isEnglish
-          ? "An account with this email already exists."
-          : "با این ایمیل قبلاً حساب کاربری ساخته شده است."
+          ? "Your account was created successfully. You can now log in."
+          : "حساب کاربری شما با موفقیت ساخته شد. اکنون می‌توانید وارد شوید."
       );
-      return;
+
+      setName("");
+      setEmail("");
+      setPassword("");
+      setConfirmPassword("");
+    } catch (error) {
+      setIsSuccess(false);
+      setMessage(
+        error.message ||
+          (isEnglish
+            ? "Registration failed. Please try again."
+            : "ثبت‌نام انجام نشد. لطفاً دوباره تلاش کنید.")
+      );
+    } finally {
+      setIsLoading(false);
     }
-
-    registerUser({
-      name: trimmedName,
-      email: normalizedEmail,
-      role: "user",
-    });
-
-    setIsSuccess(true);
-    setMessage(t("registerSuccessMessage"));
-
-    setName("");
-    setEmail("");
-    setPassword("");
-    setConfirmPassword("");
   }
 
   return (
@@ -177,9 +186,14 @@ function Register() {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#173D35] !text-white py-3.5 font-bold transition hover:bg-[#245448]"
+              disabled={isLoading}
+              className="w-full rounded-xl bg-[#173D35] !text-white py-3.5 font-bold transition hover:bg-[#245448] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {t("createAccount")}
+              {isLoading
+                ? isEnglish
+                  ? "Creating account..."
+                  : "در حال ساخت حساب..."
+                : t("createAccount")}
             </button>
           </form>
 
@@ -194,6 +208,16 @@ function Register() {
             >
               {message}
             </p>
+          )}
+
+          {isSuccess && (
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="mt-3 w-full rounded-xl border border-[#173D35] py-3 font-bold text-[#173D35] transition hover:bg-[#F5F3EE]"
+            >
+              {t("loginNow")}
+            </button>
           )}
 
           <p className="mt-7 text-center text-sm text-gray-500">

@@ -1,9 +1,22 @@
+from django.urls import path
 
-from django.contrib import admin
-from django.urls import include, path
+from .views import ProductListView, ProductDetailView
 
+
+app_name = "products"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("api/products/", include("products.urls")),
+    # دریافت لیست محصولات
+    path(
+        "",
+        ProductListView.as_view(),
+        name="product-list",
+    ),
+
+    # دریافت جزئیات یک محصول
+    path(
+        "<int:pk>/",
+        ProductDetailView.as_view(),
+        name="product-detail",
+    ),
 ]
